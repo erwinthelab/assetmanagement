@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useAssets } from '@/lib/AssetContext';
-import { Search, Filter, Box, Laptop, Grid2x2 } from 'lucide-react';
+import { Search, Filter, Box, Laptop, Grid2x2, QrCode } from 'lucide-react';
+import { getAssetDetailHref } from '@/lib/utils';
 
 export default function Dashboard() {
   const { assets, resetData } = useAssets();
@@ -48,6 +49,9 @@ export default function Dashboard() {
           <button onClick={() => { if(confirm('Reset all data to dummy?')) resetData() }} className="px-4 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-transparent dark:border-slate-700 rounded-lg text-sm font-medium hover:bg-slate-300 dark:hover:bg-slate-700 transition">
             Reset Data
           </button>
+          <Link href="/scanner" className="px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white border border-transparent dark:border-slate-700 rounded-lg text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-700 transition inline-flex items-center gap-1.5">
+            <QrCode size={16} /> Scan QR
+          </Link>
           <Link href="/print" className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
             Print QR Codes
           </Link>
@@ -102,7 +106,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredAssets.map(asset => (
-          <Link href={`/asset/${encodeURIComponent(asset.id)}`} key={asset.id} className="block">
+          <Link href={getAssetDetailHref(asset.id)} key={asset.id} className="block">
             <div className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200/80 dark:border-slate-800 hover:shadow-md dark:hover:border-slate-700 transition group h-full flex flex-col">
               <div className="flex justify-between items-start mb-3">
                 <div className="p-2 bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 rounded-lg group-hover:bg-blue-600 group-hover:text-white transition">

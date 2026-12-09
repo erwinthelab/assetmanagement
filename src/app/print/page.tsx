@@ -3,6 +3,7 @@ import { useAssets } from '@/lib/AssetContext';
 import QRGenerator from '@/components/QRGenerator';
 import { ArrowLeft, Printer } from 'lucide-react';
 import Link from 'next/link';
+import { getAssetDetailHref } from '@/lib/utils';
 
 export default function PrintQRCodes() {
   const { assets } = useAssets();
@@ -24,14 +25,18 @@ export default function PrintQRCodes() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 print:grid-cols-4 print:gap-2">
         {assets.map(asset => (
-          <div key={asset.id} className="border border-slate-200 dark:border-slate-800 p-4 rounded-xl flex flex-col items-center text-center bg-white dark:bg-slate-900 print:bg-white print:border-slate-300 page-break-inside-avoid shadow-sm transition-colors">
+          <Link
+            key={asset.id}
+            href={getAssetDetailHref(asset.id)}
+            className="border border-slate-200 dark:border-slate-800 p-4 rounded-xl flex flex-col items-center text-center bg-white dark:bg-slate-900 print:bg-white print:border-slate-300 page-break-inside-avoid shadow-sm hover:border-blue-400 dark:hover:border-blue-500 transition-colors"
+          >
             <h4 className="font-bold text-xs uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-1">AMTC System</h4>
             <div className="p-2 bg-white rounded-lg">
               <QRGenerator value={asset.id} size={100} />
             </div>
             <p className="mt-2 text-xs font-mono font-bold text-slate-800 dark:text-slate-100 break-all w-full">{asset.id}</p>
             <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-1 truncate w-full">{asset.name}</p>
-          </div>
+          </Link>
         ))}
       </div>
     </div>

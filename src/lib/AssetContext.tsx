@@ -78,11 +78,17 @@ export function AssetProvider({ children }: { children: ReactNode }) {
       if (newLog) {
         updatedLogs.push(newLog);
       } else if (status === 'AVAILABLE' && updatedLogs.length > 0) {
-        // Find last active log and close it
-        const lastLogIndex = updatedLogs.length - 1;
-        if (!updatedLogs[lastLogIndex].checkinTime) {
-          updatedLogs[lastLogIndex] = {
-            ...updatedLogs[lastLogIndex],
+        // Find latest open log and close it
+        let openLogIndex = -1;
+        for (let i = updatedLogs.length - 1; i >= 0; i--) {
+          if (!updatedLogs[i].checkinTime) {
+            openLogIndex = i;
+            break;
+          }
+        }
+        if (openLogIndex !== -1) {
+          updatedLogs[openLogIndex] = {
+            ...updatedLogs[openLogIndex],
             checkinTime: new Date().toISOString(),
             missingComponents: missingComponents || []
           };
@@ -117,10 +123,16 @@ export function AssetProvider({ children }: { children: ReactNode }) {
       if (update.log) {
         updatedLogs.push(update.log);
       } else if (update.status === 'AVAILABLE' && updatedLogs.length > 0) {
-        const lastLogIndex = updatedLogs.length - 1;
-        if (!updatedLogs[lastLogIndex].checkinTime) {
-          updatedLogs[lastLogIndex] = {
-            ...updatedLogs[lastLogIndex],
+        let openLogIndex = -1;
+        for (let i = updatedLogs.length - 1; i >= 0; i--) {
+          if (!updatedLogs[i].checkinTime) {
+            openLogIndex = i;
+            break;
+          }
+        }
+        if (openLogIndex !== -1) {
+          updatedLogs[openLogIndex] = {
+            ...updatedLogs[openLogIndex],
             checkinTime: new Date().toISOString(),
             missingComponents: update.missingComponents || []
           };
