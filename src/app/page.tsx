@@ -4,6 +4,7 @@ import { useAssets } from '@/lib/AssetContext';
 import { BorrowLog } from '@/types';
 import Link from 'next/link';
 import { CheckCircle, Undo2 } from 'lucide-react';
+import ChecklistActions from '@/components/ChecklistActions';
 
 export default function ClassPortal() {
   const { assets, updateMultipleAssetsWithLog, syncError } = useAssets();
@@ -138,21 +139,19 @@ export default function ClassPortal() {
       <div className="flex bg-slate-200/70 dark:bg-slate-800/80 p-1 rounded-xl transition-colors">
         <button
           onClick={() => setActiveTab('START')}
-          className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${
-            activeTab === 'START' 
-              ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm' 
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${activeTab === 'START'
+            ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
         >
           ▶ Start New Classes
         </button>
         <button
           onClick={() => setActiveTab('ACTIVE')}
-          className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${
-            activeTab === 'ACTIVE' 
-              ? 'bg-white dark:bg-slate-900 text-green-600 dark:text-green-400 shadow-sm' 
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${activeTab === 'ACTIVE'
+            ? 'bg-white dark:bg-slate-900 text-green-600 dark:text-green-400 shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
         >
           Return Classes ({Object.keys(activeGroups).length})
         </button>
@@ -190,7 +189,20 @@ export default function ClassPortal() {
 
           {classType && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Select SPIKE Box</label>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Select SPIKE Box ({selectedAssetIds.length}/{availableKits.length})
+                </label>
+                {availableKits.length > 0 && (
+                  <ChecklistActions
+                    onCheckAll={() => setSelectedAssetIds(availableKits.map(k => k.id))}
+                    onUncheckAll={() => setSelectedAssetIds([])}
+                    allChecked={selectedAssetIds.length === availableKits.length}
+                    noneChecked={selectedAssetIds.length === 0}
+                    tone="blue"
+                  />
+                )}
+              </div>
               {availableKits.length === 0 ? (
                 <p className="text-red-500 dark:text-red-400 text-sm py-2.5 px-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40">
                   All SPIKE Box on Floor {getFloor()} are currently borrowed or under maintenance.
@@ -200,13 +212,12 @@ export default function ClassPortal() {
                   {availableKits.map(kit => {
                     const isSelected = selectedAssetIds.includes(kit.id);
                     return (
-                      <div 
-                        key={kit.id} 
-                        className={`border rounded-lg overflow-hidden transition-all ${
-                          isSelected 
-                            ? 'border-blue-500 bg-blue-50/80 dark:bg-blue-950/40 dark:border-blue-500 ring-1 ring-blue-500/30' 
-                            : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                        }`}
+                      <div
+                        key={kit.id}
+                        className={`border rounded-lg overflow-hidden transition-all ${isSelected
+                          ? 'border-blue-500 bg-blue-50/80 dark:bg-blue-950/40 dark:border-blue-500 ring-1 ring-blue-500/30'
+                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                          }`}
                       >
                         <label className="flex items-center p-3 cursor-pointer">
                           <input
@@ -223,7 +234,17 @@ export default function ClassPortal() {
                         {/* If Box is selected, display checkbox options if any are missing */}
                         {isSelected && 'components' in kit && (
                           <div className="p-3 pt-0 border-t border-blue-100 dark:border-blue-900/40 mt-1">
-                            <p className="text-xs text-blue-700 dark:text-blue-300 font-medium mb-2">Check if any components are MISSING / DAMAGED since the beginning:</p>
+                            <div className="flex flex-wrap items-center justify-between gap-2 my-2">
+                              <p className="text-xs text-blue-700 dark:text-blue-300 font-medium">Check if any components are MISSING / DAMAGED since the beginning:</p>
+                              <ChecklistActions
+                                onCheckAll={() => setMissingCompsCheckout(prev => ({ ...prev, [kit.id]: kit.components.map(c => c.name) }))}
+                                onUncheckAll={() => setMissingCompsCheckout(prev => ({ ...prev, [kit.id]: [] }))}
+                                allChecked={(missingCompsCheckout[kit.id] || []).length === kit.components.length}
+                                noneChecked={(missingCompsCheckout[kit.id] || []).length === 0}
+                                tone="blue"
+                                size="xs"
+                              />
+                            </div>
                             <div className="grid grid-cols-2 gap-1.5">
                               {kit.components.map(comp => (
                                 <label key={comp.id} className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer bg-white dark:bg-slate-800 p-2 rounded border border-blue-100 dark:border-slate-700 transition-colors">
@@ -290,7 +311,19 @@ export default function ClassPortal() {
                     <div className="space-y-3 mb-4">
                       {group.assets.map(kit => (
                         <div key={kit.id} className="bg-red-50/80 dark:bg-red-950/30 p-3 rounded-lg border border-red-200 dark:border-red-900/40">
-                          <p className="text-xs font-bold text-red-800 dark:text-red-300 mb-2">{kit.name} ({kit.id})</p>
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <p className="text-xs font-bold text-red-800 dark:text-red-300">{kit.name} ({kit.id})</p>
+                            {'components' in kit && (
+                              <ChecklistActions
+                                onCheckAll={() => setMissingCompsCheckin(prev => ({ ...prev, [kit.id]: kit.components.map(c => c.name) }))}
+                                onUncheckAll={() => setMissingCompsCheckin(prev => ({ ...prev, [kit.id]: [] }))}
+                                allChecked={(missingCompsCheckin[kit.id] || []).length === kit.components.length}
+                                noneChecked={(missingCompsCheckin[kit.id] || []).length === 0}
+                                tone="red"
+                                size="xs"
+                              />
+                            )}
+                          </div>
                           {'components' in kit && (
                             <div className="grid grid-cols-2 gap-1.5">
                               {kit.components.map(comp => (

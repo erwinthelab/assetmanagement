@@ -10,13 +10,13 @@ import {
   Box,
   Wrench,
   Clock,
-  CheckSquare,
   History,
   QrCode,
   User,
 } from 'lucide-react';
 import Link from 'next/link';
 import { BorrowLog } from '@/types';
+import ChecklistActions from '@/components/ChecklistActions';
 
 function AssetDetailContent() {
   const router = useRouter();
@@ -98,23 +98,7 @@ function AssetDetailContent() {
   const isKit = asset.category === 'KIT' && 'components' in asset;
   const totalKitComponents = isKit ? asset.components.length : 0;
 
-  const toggleAllCheckout = () => {
-    if (!isKit) return;
-    if (presentCompsCheckout.length === asset.components.length) {
-      setPresentCompsCheckout([]);
-    } else {
-      setPresentCompsCheckout(asset.components.map((c) => c.name));
-    }
-  };
-
-  const toggleAllCheckin = () => {
-    if (!isKit) return;
-    if (returnedCompsCheckin.length === asset.components.length) {
-      setReturnedCompsCheckin([]);
-    } else {
-      setReturnedCompsCheckin(asset.components.map((c) => c.name));
-    }
-  };
+  const allComponentNames = isKit ? asset.components.map((c) => c.name) : [];
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -468,18 +452,17 @@ function AssetDetailContent() {
 
             {isKit && (
               <div className="mb-4">
-                <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="block text-sm font-medium text-blue-900 dark:text-blue-200">
                     Centang Kelengkapan Awal ({presentCompsCheckout.length}/{totalKitComponents})
                   </label>
-                  <button
-                    type="button"
-                    onClick={toggleAllCheckout}
-                    className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/60 dark:hover:bg-blue-900 text-blue-800 dark:text-blue-200 transition"
-                  >
-                    <CheckSquare size={14} />
-                    {presentCompsCheckout.length === totalKitComponents ? 'Kosongkan' : 'Centang Semua'}
-                  </button>
+                  <ChecklistActions
+                    onCheckAll={() => setPresentCompsCheckout(allComponentNames)}
+                    onUncheckAll={() => setPresentCompsCheckout([])}
+                    allChecked={presentCompsCheckout.length === totalKitComponents}
+                    noneChecked={presentCompsCheckout.length === 0}
+                    tone="blue"
+                  />
                 </div>
                 <div className="space-y-2 bg-white dark:bg-slate-800/90 p-3 rounded-lg border border-blue-100 dark:border-slate-700">
                   {asset.components.map((comp) => (
@@ -544,18 +527,17 @@ function AssetDetailContent() {
 
             {isKit && (
               <div className="mb-4">
-                <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="block text-sm font-medium text-green-900 dark:text-green-200">
                     Centang Komponen yang Kembali ({returnedCompsCheckin.length}/{totalKitComponents})
                   </label>
-                  <button
-                    type="button"
-                    onClick={toggleAllCheckin}
-                    className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-md bg-green-100 hover:bg-green-200 dark:bg-green-900/60 dark:hover:bg-green-900 text-green-800 dark:text-green-200 transition"
-                  >
-                    <CheckSquare size={14} />
-                    {returnedCompsCheckin.length === totalKitComponents ? 'Kosongkan' : 'Centang Semua'}
-                  </button>
+                  <ChecklistActions
+                    onCheckAll={() => setReturnedCompsCheckin(allComponentNames)}
+                    onUncheckAll={() => setReturnedCompsCheckin([])}
+                    allChecked={returnedCompsCheckin.length === totalKitComponents}
+                    noneChecked={returnedCompsCheckin.length === 0}
+                    tone="green"
+                  />
                 </div>
                 <div className="space-y-2 bg-white dark:bg-slate-800/90 p-3 rounded-lg border border-green-100 dark:border-slate-700">
                   {asset.components.map((comp) => {
@@ -649,9 +631,19 @@ function AssetDetailContent() {
 
                 {!reportWholeAsset && (
                   <div className="space-y-2 bg-white dark:bg-slate-800/90 p-3 rounded-lg border border-red-100 dark:border-slate-700">
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-                      Pilih komponen yang rusak (status box akan tetap tersedia/dipinjam):
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Pilih komponen yang rusak (status box tetap tersedia/dipinjam):
+                      </p>
+                      <ChecklistActions
+                        onCheckAll={() => setDamagedComponents(allComponentNames)}
+                        onUncheckAll={() => setDamagedComponents([])}
+                        allChecked={damagedComponents.length === totalKitComponents}
+                        noneChecked={damagedComponents.length === 0}
+                        tone="red"
+                        size="xs"
+                      />
+                    </div>
                     {asset.components.map((comp) => (
                       <label
                         key={comp.id}
