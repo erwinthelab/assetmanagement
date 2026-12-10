@@ -31,7 +31,7 @@ function AssetDetailContent() {
     : [];
   const decodedId = rawSegments.map((seg) => decodeURIComponent(seg)).join('/');
 
-  const { assets, getAssetById, updateAssetWithLog, reportAssetDamage, isLoading } = useAssets();
+  const { assets, getAssetById, updateAssetWithLog, reportAssetDamage, isLoading, syncError } = useAssets();
 
   const asset =
     getAssetById(decodedId) ||
@@ -51,6 +51,8 @@ function AssetDetailContent() {
 
   // Feedback banner after action
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Damage Report state
   const [damagedComponents, setDamagedComponents] = useState<string[]>([]);
@@ -114,8 +116,12 @@ function AssetDetailContent() {
     }
   };
 
-  const handleCheckout = (e: React.FormEvent) => {
+  const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
+    setIsSaving(true);
+    setActionError(null);
+
     let actualMissingCheckout: string[] = [];
     if (isKit) {
       actualMissingCheckout = asset.components
@@ -129,38 +135,60 @@ function AssetDetailContent() {
       checkoutTime: new Date().toISOString(),
       checkoutMissingComponents: actualMissingCheckout,
     };
-    updateAssetWithLog(asset.id, 'BORROWED', newLog);
+    const res = await updateAssetWithLog(asset.id, 'BORROWED', newLog);
+    setIsSaving(false);
+
+    if (!res.ok) {
+      setActionError(res.error || 'Gagal menyimpan peminjaman ke Supabase.');
+      return;
+    }
+
     setModeOverride('none');
     setBorrowerName('');
     setPresentCompsCheckout([]);
     setActionNotice(
-      `Berhasil meminjam ${asset.name} atas nama ${newLog.borrowerName}. Tercatat di History Peminjaman.`
+      `Berhasil meminjam ${asset.name} atas nama ${newLog.borrowerName}. Tersimpan di Supabase History.`
     );
   };
 
-  const handleCheckin = (e: React.FormEvent) => {
+  const handleCheckin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
+    setIsSaving(true);
+    setActionError(null);
+
     let actualMissing: string[] = [];
     if (isKit) {
       actualMissing = asset.components
         .filter((c) => !returnedCompsCheckin.includes(c.name))
         .map((c) => c.name);
     }
-    updateAssetWithLog(asset.id, 'AVAILABLE', undefined, actualMissing);
+    const res = await updateAssetWithLog(asset.id, 'AVAILABLE', undefined, actualMissing);
+    setIsSaving(false);
+
+    if (!res.ok) {
+      setActionError(res.error || 'Gagal menyimpan pengembalian ke Supabase.');
+      return;
+    }
+
     setModeOverride('none');
     setReturnedCompsCheckin([]);
     setActionNotice(
       actualMissing.length > 0
-        ? `${asset.name} dikembalikan dengan catatan minus: ${actualMissing.join(', ')}. Tercatat di History.`
-        : `${asset.name} berhasil dikembalikan lengkap! Tercatat di History Peminjaman.`
+        ? `${asset.name} dikembalikan dengan catatan minus: ${actualMissing.join(', ')}. Tersimpan di Supabase.`
+        : `${asset.name} berhasil dikembalikan lengkap! Tersimpan di Supabase History.`
     );
   };
 
-  const handleReport = (e: React.FormEvent) => {
+  const handleReport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
+    setIsSaving(true);
+    setActionError(null);
+
     const isWholeAsset = asset.category !== 'KIT' || reportWholeAsset || damagedComponents.length === 0;
 
-    reportAssetDamage(
+    const res = await reportAssetDamage(
       asset.id,
       {
         id: crypto.randomUUID(),
@@ -170,6 +198,12 @@ function AssetDetailContent() {
       },
       isWholeAsset
     );
+    setIsSaving(false);
+
+    if (!res.ok) {
+      setActionError(res.error || 'Gagal mengirim laporan ke Supabase.');
+      return;
+    }
 
     setReportMode(false);
     setDamagedComponents([]);
@@ -210,6 +244,13 @@ function AssetDetailContent() {
           </Link>
         </div>
       </div>
+
+      {(actionError || syncError) && (
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-800 dark:text-red-200 p-4 rounded-xl flex items-start gap-2.5 text-sm">
+          <AlertTriangle className="shrink-0 mt-0.5 text-red-600 dark:text-red-400" size={18} />
+          <span>{actionError || syncError}</span>
+        </div>
+      )}
 
       {actionNotice && (
         <div className="bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900/50 text-green-800 dark:text-green-200 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -475,9 +516,10 @@ function AssetDetailContent() {
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold transition shadow-sm"
+                disabled={isSaving}
+                className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-4 py-2.5 rounded-lg text-sm font-bold transition shadow-sm"
               >
-                Pinjam Sekarang
+                {isSaving ? 'Menyimpan...' : 'Pinjam Sekarang'}
               </button>
               <button
                 type="button"
@@ -562,9 +604,10 @@ function AssetDetailContent() {
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold transition shadow-sm"
+                disabled={isSaving}
+                className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white px-4 py-2.5 rounded-lg text-sm font-bold transition shadow-sm"
               >
-                Kembalikan & Simpan History
+                {isSaving ? 'Menyimpan...' : 'Kembalikan & Simpan History'}
               </button>
               <button
                 type="button"

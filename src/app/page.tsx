@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { CheckCircle, Undo2 } from 'lucide-react';
 
 export default function ClassPortal() {
-  const { assets, updateMultipleAssetsWithLog } = useAssets();
+  const { assets, updateMultipleAssetsWithLog, syncError } = useAssets();
 
   const [activeTab, setActiveTab] = useState<'START' | 'ACTIVE'>('START');
 
@@ -56,7 +56,7 @@ export default function ClassPortal() {
     });
   };
 
-  const handleSubmitCheckout = (e: React.FormEvent) => {
+  const handleSubmitCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedAssetIds.length === 0) {
       alert('Pilih minimal 1 SPIKE Box!');
@@ -66,7 +66,7 @@ export default function ClassPortal() {
     const updates = selectedAssetIds.map(id => {
       const missing = missingCompsCheckout[id] || [];
       const newLog: BorrowLog = {
-        id: Math.random().toString(36).substr(2, 9),
+        id: crypto.randomUUID(),
         type: 'INTERNAL',
         borrowerName: `${teacherName} (Class: ${classType})`,
         checkoutTime: new Date().toISOString(),
@@ -75,7 +75,11 @@ export default function ClassPortal() {
       return { id, status: 'BORROWED' as const, log: newLog };
     });
 
-    updateMultipleAssetsWithLog(updates);
+    const res = await updateMultipleAssetsWithLog(updates);
+    if (!res.ok) {
+      alert(res.error || 'Gagal menyimpan ke Supabase!');
+      return;
+    }
 
     // Reset form
     setTeacherName('');
@@ -98,7 +102,7 @@ export default function ClassPortal() {
     });
   };
 
-  const handleSubmitCheckin = (borrowerName: string) => {
+  const handleSubmitCheckin = async (borrowerName: string) => {
     const group = activeGroups[borrowerName];
     if (!group) return;
 
@@ -107,7 +111,11 @@ export default function ClassPortal() {
       return { id: asset.id, status: 'AVAILABLE' as const, missingComponents: missing };
     });
 
-    updateMultipleAssetsWithLog(updates);
+    const res = await updateMultipleAssetsWithLog(updates);
+    if (!res.ok) {
+      alert(res.error || 'Gagal menyimpan pengembalian ke Supabase!');
+      return;
+    }
 
     setReturningGroup(null);
     setMissingCompsCheckin({});
@@ -120,6 +128,12 @@ export default function ClassPortal() {
         <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100 transition-colors">Booking & Return</h1>
         <p className="text-slate-500 dark:text-slate-400 mt-2 transition-colors">Record of classes that are currently borrowing SPIKE Box</p>
       </div>
+
+      {syncError && (
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 px-4 py-3 rounded-xl text-sm">
+          {syncError}
+        </div>
+      )}
 
       <div className="flex bg-slate-200/70 dark:bg-slate-800/80 p-1 rounded-xl transition-colors">
         <button
@@ -147,7 +161,7 @@ export default function ClassPortal() {
       {activeTab === 'START' && (
         <form onSubmit={handleSubmitCheckout} className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-5 animate-in fade-in transition-colors">
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Teacher's Name</label>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Teacher&apos;s Name</label>
             <input
               type="text" required
               className="w-full p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-colors"
@@ -162,7 +176,7 @@ export default function ClassPortal() {
               required
               className="w-full p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-colors"
               value={classType} onChange={e => {
-                setClassType(e.target.value as any);
+                setClassType(e.target.value as 'KINDER' | 'JUNIOR' | 'CODER' | '');
                 setSelectedAssetIds([]);
                 setMissingCompsCheckout({});
               }}
