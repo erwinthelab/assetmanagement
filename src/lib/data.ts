@@ -1,4 +1,15 @@
-import { Asset } from '@/types';
+import { Asset, ChildComponent } from '@/types';
+
+export const DEFAULT_SPIKE_COMPONENTS: ChildComponent[] = [
+  { id: 'c1', name: 'SPIKE Brain', quantity: 1 },
+  { id: 'c2', name: 'Medium Motor 1', quantity: 1 },
+  { id: 'c3', name: 'Medium Motor 2', quantity: 1 },
+  { id: 'c4', name: 'Large Motor', quantity: 1 },
+  { id: 'c5', name: 'Sensor: Ultrasonic', quantity: 1 },
+  { id: 'c6', name: 'Sensor: Color', quantity: 1 },
+  { id: 'c7', name: 'Sensor: Touch', quantity: 1 },
+  { id: 'c8', name: 'Mono Wheel', quantity: 1 },
+];
 
 export const initialData: Asset[] = [
   // L1 - KINDER - KITS
@@ -8,16 +19,7 @@ export const initialData: Asset[] = [
     category: 'KIT' as const,
     floor: 1 as const,
     status: 'AVAILABLE' as const,
-    components: [
-      { id: 'c1', name: 'SPIKE Brain', quantity: 1 },
-      { id: 'c2', name: 'Medium Motor 1', quantity: 1 },
-      { id: 'c3', name: 'Medium Motor 2', quantity: 1 },
-      { id: 'c4', name: 'Large Motor', quantity: 1 },
-      { id: 'c5', name: 'Sensor: Ultrasonic', quantity: 1 },
-      { id: 'c6', name: 'Sensor: Color', quantity: 1 },
-      { id: 'c7', name: 'Sensor: Touch', quantity: 1 },
-      { id: 'c8', name: 'Mono Wheel', quantity: 1 },
-    ],
+    components: DEFAULT_SPIKE_COMPONENTS.map((c) => ({ ...c })),
   })),
 
   // L1 - KINDER - TABLETS
@@ -41,16 +43,7 @@ export const initialData: Asset[] = [
     category: 'KIT' as const,
     floor: 2 as const,
     status: 'AVAILABLE' as const,
-    components: [
-      { id: 'c1', name: 'SPIKE Brain', quantity: 1 },
-      { id: 'c2', name: 'Medium Motor 1', quantity: 1 },
-      { id: 'c3', name: 'Medium Motor 2', quantity: 1 },
-      { id: 'c4', name: 'Large Motor', quantity: 1 },
-      { id: 'c5', name: 'Sensor: Ultrasonic', quantity: 1 },
-      { id: 'c6', name: 'Sensor: Color', quantity: 1 },
-      { id: 'c7', name: 'Sensor: Touch', quantity: 1 },
-      { id: 'c8', name: 'Mono Wheel', quantity: 1 },
-    ],
+    components: DEFAULT_SPIKE_COMPONENTS.map((c) => ({ ...c })),
   })),
 
   // L2 - JUNIOR - TABLETS

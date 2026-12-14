@@ -17,6 +17,7 @@ import {
 import Link from 'next/link';
 import { BorrowLog } from '@/types';
 import ChecklistActions from '@/components/ChecklistActions';
+import QRGenerator from '@/components/QRGenerator';
 
 function AssetDetailContent() {
   const router = useRouter();
@@ -53,6 +54,7 @@ function AssetDetailContent() {
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   // Damage Report state
   const [damagedComponents, setDamagedComponents] = useState<string[]>([]);
@@ -260,18 +262,34 @@ function AssetDetailContent() {
             <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{asset.name}</h1>
             <p className="text-slate-500 dark:text-slate-400 font-mono mt-1">{asset.id}</p>
           </div>
-          <span
-            className={`px-3 py-1.5 text-sm font-semibold rounded-lg border ${
-              asset.status === 'AVAILABLE'
-                ? 'bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 border-green-200 dark:border-green-900/40'
-                : asset.status === 'BORROWED'
-                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/40'
-                : 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/40'
-            }`}
-          >
-            {asset.status}
-          </span>
+          <div className="flex flex-col items-end gap-2">
+            <span
+              className={`px-3 py-1.5 text-sm font-semibold rounded-lg border ${
+                asset.status === 'AVAILABLE'
+                  ? 'bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 border-green-200 dark:border-green-900/40'
+                  : asset.status === 'BORROWED'
+                  ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/40'
+                  : 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/40'
+              }`}
+            >
+              {asset.status}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowQr((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
+            >
+              <QrCode size={13} />
+              {showQr ? 'Tutup QR' : 'Lihat QR'}
+            </button>
+          </div>
         </div>
+
+        {showQr && (
+          <div className="mb-6 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center">
+            <QRGenerator value={asset.id} size={150} showDownload label={asset.id} />
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-4 py-4 border-y border-slate-100 dark:border-slate-800 mb-6 text-sm">
           <div>

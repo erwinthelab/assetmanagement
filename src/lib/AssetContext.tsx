@@ -29,6 +29,7 @@ interface BorrowHistoryRow {
 
 interface AssetContextType {
   assets: Asset[];
+  addAsset: (newAsset: Asset) => Promise<SyncResult>;
   updateAssetStatus: (id: string, status: Asset['status']) => Promise<SyncResult>;
   updateAssetMaintenanceLocation: (id: string, location: 'DI_CABANG' | 'SEDANG_DIPERBAIKI') => Promise<SyncResult>;
   updateAssetWithLog: (
@@ -359,6 +360,31 @@ export function AssetProvider({ children }: { children: ReactNode }) {
 
   const getAssetById = (id: string) => assets.find((a) => a.id === id);
 
+  const addAsset = async (newAsset: Asset): Promise<SyncResult> => {
+    const trimmedId = newAsset.id.trim();
+    if (!trimmedId) {
+      return { ok: false, error: 'Asset ID tidak boleh kosong.' };
+    }
+
+    const exists = assets.some(
+      (a) => a.id.trim().toLowerCase() === trimmedId.toLowerCase()
+    );
+    if (exists) {
+      return { ok: false, error: `Asset dengan ID "${trimmedId}" sudah ada.` };
+    }
+
+    const normalizedAsset: Asset = {
+      ...newAsset,
+      id: trimmedId,
+      name: newAsset.name.trim(),
+    };
+
+    const nextAssets = [normalizedAsset, ...assets];
+    persistLocal(nextAssets);
+    setSyncError(null);
+    return upsertSingleAsset(normalizedAsset);
+  };
+
   const resetData = async () => {
     setIsLoading(true);
     setSyncError(null);
@@ -378,6 +404,7 @@ export function AssetProvider({ children }: { children: ReactNode }) {
     <AssetContext.Provider
       value={{
         assets,
+        addAsset,
         updateAssetStatus,
         updateAssetMaintenanceLocation,
         updateAssetWithLog,

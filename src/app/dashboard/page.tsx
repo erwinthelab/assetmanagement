@@ -2,14 +2,16 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useAssets } from '@/lib/AssetContext';
-import { Search, Filter, Box, Laptop, Grid2x2, QrCode } from 'lucide-react';
+import { Search, Filter, Box, Laptop, Grid2x2, QrCode, Plus } from 'lucide-react';
 import { getAssetDetailHref } from '@/lib/utils';
+import AddAssetModal from '@/components/AddAssetModal';
 
 export default function Dashboard() {
   const { assets, resetData } = useAssets();
   const [filterFloor, setFilterFloor] = useState<string>('ALL');
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
   const [search, setSearch] = useState('');
+  const [showAddModal, setShowAddModal] = useState(false);
 
   // Explicit state for applied filters
   const [applied, setApplied] = useState({
@@ -43,6 +45,13 @@ export default function Dashboard() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Asset Dashboard</h1>
         <div className="flex gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold transition inline-flex items-center gap-1.5 shadow-sm"
+          >
+            <Plus size={16} /> Add Asset
+          </button>
           <Link href="/maintenance" className="px-4 py-2 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-transparent dark:border-amber-900/40 rounded-lg text-sm font-medium hover:bg-amber-200 dark:hover:bg-amber-900/60 transition">
             Maintenance Report
           </Link>
@@ -142,6 +151,10 @@ export default function Dashboard() {
         <div className="text-center py-12 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
           No assets found matching your criteria.
         </div>
+      )}
+
+      {showAddModal && (
+        <AddAssetModal isOpen={showAddModal} onClose={() => setShowAddModal(false)} />
       )}
     </div>
   );
