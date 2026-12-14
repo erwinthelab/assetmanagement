@@ -3,12 +3,15 @@
 import { useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Download } from 'lucide-react';
+import { downloadSingleQrPng } from '@/lib/qrDownload';
 
 interface QRGeneratorProps {
   value: string;
   size?: number;
   showDownload?: boolean;
   label?: string;
+  assetName?: string;
+  compact?: boolean;
 }
 
 export default function QRGenerator({
@@ -16,54 +19,25 @@ export default function QRGenerator({
   size = 128,
   showDownload = false,
   label,
+  assetName,
+  compact = false,
 }: QRGeneratorProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
-  const handleDownloadPng = () => {
+  const handleDownloadPng = async () => {
     const svg = wrapperRef.current?.querySelector('svg');
     if (!svg || !value) return;
-
-    const serializer = new XMLSerializer();
-    const svgStr = serializer.serializeToString(svg);
-    const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
-
-    const img = new Image();
-    img.onload = () => {
-      const padding = 24;
-      const labelHeight = label ? 28 : 0;
-      const canvasSize = Math.max(size, 240);
-      const canvas = document.createElement('canvas');
-      canvas.width = canvasSize + padding * 2;
-      canvas.height = canvasSize + padding * 2 + labelHeight;
-
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, padding, padding, canvasSize, canvasSize);
-
-        if (label) {
-          ctx.fillStyle = '#0f172a';
-          ctx.font = 'bold 14px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(label, canvas.width / 2, canvasSize + padding + 20);
-        }
-
-        const pngUrl = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        link.href = pngUrl;
-        link.download = `QR-${value.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
-        link.click();
-      }
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
+    await downloadSingleQrPng(svg, label || value, assetName);
   };
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div ref={wrapperRef} className="flex justify-center bg-white p-4 rounded-lg shadow-sm">
+      <div
+        ref={wrapperRef}
+        className={`flex justify-center bg-white rounded-lg ${
+          compact ? 'p-1.5' : 'p-4 shadow-sm'
+        }`}
+      >
         <QRCodeSVG value={value || ' '} size={size} />
       </div>
       {showDownload && value && (

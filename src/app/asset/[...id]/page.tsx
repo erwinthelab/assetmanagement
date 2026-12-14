@@ -287,7 +287,13 @@ function AssetDetailContent() {
 
         {showQr && (
           <div className="mb-6 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center">
-            <QRGenerator value={asset.id} size={150} showDownload label={asset.id} />
+            <QRGenerator
+              value={asset.id}
+              size={150}
+              showDownload
+              label={asset.id}
+              assetName={asset.name}
+            />
           </div>
         )}
 

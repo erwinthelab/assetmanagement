@@ -281,6 +281,7 @@ export default function AddAssetModal({ isOpen, onClose }: AddAssetModalProps) {
                 size={180}
                 showDownload
                 label={createdAsset.id}
+                assetName={createdAsset.name}
               />
             </div>
 
